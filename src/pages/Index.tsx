@@ -68,6 +68,16 @@ const formatCurrency = (value?: number | null) => {
   }).format(value);
 };
 
+const formatExecutionTime = (value?: number | null) => {
+  if (value === undefined || value === null) return "-";
+
+  const totalSeconds = Math.max(0, Math.round(value / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${minutes}:${String(seconds).padStart(2, "0")} minutos`;
+};
+
 const Index = () => {
   const navigate = useNavigate();
   const { logout, user } = useAuth();
@@ -386,54 +396,6 @@ const Index = () => {
               transition={{ duration: 0.4 }}
               className="mt-12 space-y-6"
             >
-              <div className="rounded-xl border border-border/80 bg-card shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-border/60 flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-primary" />
-
-                  <span className="text-sm font-medium text-foreground">
-                    Informações do relatório
-                  </span>
-                </div>
-
-                <div className="grid gap-4 p-6 md:grid-cols-2 xl:grid-cols-4">
-                  <div className="rounded-lg border border-border/60 p-4">
-                    <p className="text-xs text-muted-foreground mb-1">Nome</p>
-
-                    <p className="font-medium text-foreground">
-                      {preview.reportName ?? "-"}
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg border border-border/60 p-4">
-                    <p className="text-xs text-muted-foreground mb-1">Tipo</p>
-
-                    <p className="font-medium text-foreground">
-                      {preview.reportType ?? "-"}
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg border border-border/60 p-4">
-                    <p className="text-xs text-muted-foreground mb-1">
-                      Entidade
-                    </p>
-
-                    <p className="font-medium text-foreground">
-                      {preview.entity ?? "-"}
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg border border-border/60 p-4">
-                    <p className="text-xs text-muted-foreground mb-1">
-                      Métrica
-                    </p>
-
-                    <p className="font-medium text-foreground">
-                      {preview.metric ?? "-"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="rounded-xl border border-border/80 bg-card shadow-sm p-5">
                   <p className="text-sm text-muted-foreground">
@@ -464,12 +426,24 @@ const Index = () => {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/80 bg-card shadow-sm p-5">
-                <p className="text-sm text-muted-foreground">Valor total</p>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-xl border border-border/80 bg-card shadow-sm p-5">
+                  <p className="text-sm text-muted-foreground">Valor total</p>
 
-                <p className="text-2xl font-bold text-foreground">
-                  {formatCurrency(preview.summary?.valorTotal)}
-                </p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {formatCurrency(preview.summary?.valorTotal)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border/80 bg-card shadow-sm p-5">
+                  <p className="text-sm text-muted-foreground">
+                    Tempo de execução
+                  </p>
+
+                  <p className="text-2xl font-bold text-foreground">
+                    {formatExecutionTime(preview.summary?.executionTimeMs)}
+                  </p>
+                </div>
               </div>
 
               <div className="rounded-xl border border-border/80 bg-card shadow-sm overflow-hidden">

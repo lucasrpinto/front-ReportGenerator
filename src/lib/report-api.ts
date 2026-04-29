@@ -13,6 +13,7 @@ export type ReportPreviewResponse = {
   summary: {
     rowCount: number | null;
     valorTotal: number | null;
+    executionTimeMs: number | null;
   } | null;
   columns: string[];
   rows: ReportRow[];
@@ -185,22 +186,26 @@ export async function previewReport(prompt: string): Promise<ReportPreviewRespon
 
   const data = await response.json();
 
+  const period = data.period ?? data;
+  const summary = data.summary ?? data;
+
   return {
     historyId: data.historyId ?? null,
     reportName: data.reportName ?? null,
     reportType: data.reportType ?? null,
     entity: data.entity ?? null,
     metric: data.metric ?? null,
-    period: data.period
+    period: period
       ? {
-          startDate: data.period.startDate ?? null,
-          endDate: data.period.endDate ?? null,
+          startDate: period.startDate ?? null,
+          endDate: period.endDate ?? null,
         }
       : null,
-    summary: data.summary
+    summary: summary
       ? {
-          rowCount: data.summary.rowCount ?? 0,
-          valorTotal: data.summary.valorTotal ?? 0,
+          rowCount: summary.rowCount ?? 0,
+          valorTotal: summary.valorTotal ?? summary.totalLiquido ?? 0,
+          executionTimeMs: summary.executionTimeMs ?? null,
         }
       : null,
     columns: Array.isArray(data.columns) ? data.columns : [],
