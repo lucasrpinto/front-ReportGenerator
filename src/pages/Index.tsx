@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, FileText, Loader2, Download, LogOut } from "lucide-react";
+import {
+  Search,
+  FileText,
+  Loader2,
+  Download,
+  LogOut,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +29,8 @@ import {
   type GenerateFile,
   type ReportPreviewResponse,
 } from "@/lib/report-api";
+
+const PREVIEW_PAGE_SIZE = 10;
 
 const formatDate = (value?: string | null) => {
   if (!value) return "-";
@@ -67,6 +75,7 @@ const Index = () => {
   const [preview, setPreview] = useState<ReportPreviewResponse | null>(null);
   const [previewHistoryId, setPreviewHistoryId] = useState<string | null>(null);
   const [previewPrompt, setPreviewPrompt] = useState("");
+  const [previewPage, setPreviewPage] = useState(1);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [isExportLoading, setIsExportLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -91,29 +100,43 @@ const Index = () => {
     previewPrompt.length > 0 &&
     previewPrompt === trimmedQuery;
 
-  const handlePreview = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const previewTotalRows = preview?.rows.length ?? 0;
+  const previewStartIndex = (previewPage - 1) * PREVIEW_PAGE_SIZE;
+  const previewRows =
+    preview?.rows.slice(previewStartIndex, previewStartIndex + PREVIEW_PAGE_SIZE) ??
+    [];
+  const previewTotalPages = Math.max(1, Math.ceil(previewTotalRows / PREVIEW_PAGE_SIZE));
+  const canPaginatePreview = previewTotalPages > 1;
+  const previewStartRow =
+    preview && previewRows.length > 0
+      ? previewStartIndex + 1
+      : 0;
+  const previewEndRow =
+    preview && previewRows.length > 0
+      ? Math.min(previewStartRow + previewRows.length - 1, previewTotalRows)
+      : 0;
 
-    if (!trimmedQuery) return;
-
+  const loadPreview = async (prompt: string) => {
     setIsPreviewLoading(true);
     setHasSearched(true);
     setPreview(null);
     setPreviewHistoryId(null);
     setPreviewPrompt("");
+    setPreviewPage(1);
 
     try {
-      const data = await previewReport(trimmedQuery);
+      const data = await previewReport(prompt);
 
       setPreview(data);
       setPreviewHistoryId(data.historyId);
-      setPreviewPrompt(trimmedQuery);
+      setPreviewPrompt(prompt);
+      setPreviewPage(1);
     } catch (error) {
       console.error(error);
-
       setPreview(null);
       setPreviewHistoryId(null);
       setPreviewPrompt("");
+      setPreviewPage(1);
 
       if (error instanceof Error) {
         alert(error.message);
@@ -123,6 +146,27 @@ const Index = () => {
     } finally {
       setIsPreviewLoading(false);
     }
+  };
+
+  const handlePreview = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!trimmedQuery) return;
+
+    await loadPreview(trimmedQuery);
+  };
+
+  const handlePreviewPageChange = (page: number) => {
+    if (
+      page === previewPage ||
+      page < 1 ||
+      page > previewTotalPages ||
+      !previewPrompt
+    ) {
+      return;
+    }
+
+    setPreviewPage(page);
   };
 
   const downloadFile = (file: GenerateFile) => {
@@ -448,8 +492,8 @@ const Index = () => {
                     </TableHeader>
 
                     <TableBody>
-                      {preview.rows.length > 0 ? (
-                        preview.rows.map((row, rowIndex) => (
+                      {previewRows.length > 0 ? (
+                        previewRows.map((row, rowIndex) => (
                           <TableRow key={rowIndex}>
                             {preview.columns.map((column) => (
                               <TableCell key={`${rowIndex}-${column}`}>
@@ -470,6 +514,37 @@ const Index = () => {
                       )}
                     </TableBody>
                   </Table>
+
+                  <div className="mt-4 flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-muted-foreground">
+                      {previewRows.length > 0
+                        ? `Exibindo ${previewStartRow}-${previewEndRow} de ${previewTotalRows} linhas na pré-visualização`
+                        : "Nenhuma linha na pré-visualização"}
+                    </p>
+
+                    {canPaginatePreview && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {Array.from({ length: previewTotalPages }, (_, index) => {
+                          const page = index + 1;
+
+                          return (
+                            <Button
+                              key={page}
+                              type="button"
+                              variant={page === previewPage ? "default" : "outline"}
+                              size="sm"
+                              className="h-9 min-w-9 rounded-lg px-3"
+                              disabled={isPreviewLoading || !hasFreshPreview}
+                              aria-current={page === previewPage ? "page" : undefined}
+                              onClick={() => handlePreviewPageChange(page)}
+                            >
+                              {page}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </motion.div>
